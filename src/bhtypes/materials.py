@@ -1,7 +1,6 @@
 """Ground and grout thermal properties.
 
-Plain data with validation. Conversions to other packages' conventions are in
-:mod:`bhtypes.convert`.
+Plain data with validation.
 """
 
 from __future__ import annotations

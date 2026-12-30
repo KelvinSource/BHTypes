@@ -6,8 +6,6 @@ from math import sqrt
 import pytest
 
 from bhtypes import Borehole, BoreholeHeatExchanger, Coaxial, DoubleUTube, Grout, SingleUTube, Soil, Tube
-from bhtypes.convert.bhresist import init_method, to_bhresist
-from bhtypes.convert.pygfunction import pipe_type, to_pygfunction
 
 BOREHOLE = Borehole(length_m=210.31, diameter_m=0.1524)
 
@@ -22,14 +20,6 @@ def test_borehole():
 def test_borehole_validation(field, value):
     with pytest.raises(ValueError, match="finite positive"):
         dataclasses.replace(BOREHOLE, **{field: value})
-
-
-def test_pygfunction():
-    assert to_pygfunction(BOREHOLE) == {"H": 210.31, "r_b": pytest.approx(0.0762)}
-
-
-def test_bhresist():
-    assert to_bhresist(BOREHOLE) == {"length": 210.31, "borehole_diameter": 0.1524}
 
 
 # --- BoreholeHeatExchanger ----------------------------------------------------------------
@@ -92,16 +82,3 @@ def test_double_u_neighbouring_legs_must_not_overlap():
     with pytest.raises(ValueError, match="neighbouring legs overlap"):
         DoubleUTube(TUBE, 0.9 * minimum)
     SingleUTube(TUBE, 0.0)  # a single U-tube's legs are opposite: any non-negative spacing
-
-
-@pytest.mark.parametrize("name", list(PIPES))
-def test_converts_as_its_parts(name):
-    pipe = PIPES[name]
-    exchanger = bhe(pipe)
-    parts = {**to_bhresist(pipe), **to_bhresist(BHE_BOREHOLE), **to_bhresist(GROUT), **to_bhresist(SOIL)}
-    assert to_bhresist(exchanger) == parts
-    assert init_method(exchanger) == init_method(pipe)
-    pygfunction = to_pygfunction(exchanger)
-    assert pygfunction.keys() == {**to_pygfunction(pipe), **to_pygfunction(SOIL), **to_pygfunction(GROUT)}.keys()
-    assert "H" not in pygfunction  # the borehole needs the field's depth and position too
-    assert pipe_type(exchanger) == pipe_type(pipe)

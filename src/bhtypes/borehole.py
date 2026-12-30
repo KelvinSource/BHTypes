@@ -10,8 +10,7 @@ short-time response take, apart from the operating conditions (fluid, flow rate,
 which change during operation and are passed to those models separately.  It checks what none
 of its parts can on its own: that the pipe fits inside the borehole.
 
-Plain data with validation. Conversions to other packages' conventions are in
-:mod:`bhtypes.convert`.
+Plain data with validation.
 """
 
 from __future__ import annotations

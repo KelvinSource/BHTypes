@@ -2,9 +2,7 @@
 
 Plain data types for what is inside a borehole heat exchanger -- `Soil`, `Grout`, a pipe
 (`Tube`), its arrangements `SingleUTube`, `DoubleUTube` and `Coaxial`, the `Borehole`, and the
-`BoreholeHeatExchanger` that combines them -- with converters to the conventions of
-[pygfunction](https://github.com/MassimoCimmino/pygfunction) and
-[bhresist](https://pypi.org/project/bhresist/). No dependencies; SI units throughout.
+`BoreholeHeatExchanger` that combines them. No dependencies; SI units throughout.
 
 ```bash
 pip install bhtypes   # Python 3.11 or newer
@@ -15,29 +13,23 @@ shank spacing wall to wall or from the axis, leg order). `bhtypes` stores each d
 under a name that says what it is and in what unit, and derives the rest:
 
 ```python
-import pygfunction as gt
-from bhr.borehole import Borehole as BhresistBorehole
-from scp.water import Water
-
 from bhtypes import Borehole, BoreholeHeatExchanger, DoubleUTube, Grout, Soil, Tube
-from bhtypes.convert.bhresist import init_method, to_bhresist
-from bhtypes.convert.pygfunction import to_pygfunction
 
-tube = Tube(inner_diameter_m=0.03398, outer_diameter_m=0.04216,
-            thermal_conductivity_w_per_m_k=0.4, volumetric_heat_capacity_j_per_m3_k=2.07e6)
+tube = Tube(
+    inner_diameter_m=0.03398,
+    outer_diameter_m=0.04216,
+    thermal_conductivity_w_per_m_k=0.4,
+    volumetric_heat_capacity_j_per_m3_k=2.07e6,
+)
 pipe = DoubleUTube(tube, shank_spacing_m=0.03404, inlets="adjacent", flow="parallel")
 borehole = Borehole(length_m=200.0, diameter_m=0.1524)
 grout = Grout(thermal_conductivity_w_per_m_k=2.4, volumetric_heat_capacity_j_per_m3_k=3.4e6)
 soil = Soil(thermal_conductivity_w_per_m_k=3.0, volumetric_heat_capacity_j_per_m3_k=2.6e6)
 bhe = BoreholeHeatExchanger(borehole, pipe, grout, soil)  # checks that the pipe fits in the borehole
 
-# pygfunction: position and buried depth belong to the field; R_fp comes from your convection model
-gt.pipes.MultipleUTube(**to_pygfunction(bhe), R_fp=0.1,
-                       borehole=gt.boreholes.Borehole(D=4.0, x=0.0, y=0.0, **to_pygfunction(borehole)))
-
-# bhresist: state the boundary condition (its default is uniform heat flux)
-bh = BhresistBorehole()
-getattr(bh, init_method(bhe))(**to_bhresist(bhe), fluid=Water(), boundary_condition="UNIFORM_BOREHOLE_WALL_TEMP")
+tube.dimension_ratio  # outer diameter / wall thickness
+pipe.leg_offset_m  # borehole axis to each leg's center
+pipe.leg_positions()  # leg centers, inlets first
 ```
 
 A coaxial exchanger is two tubes: `Coaxial(center=Tube(...), outer=Tube(...), inlet="center")`.
@@ -53,20 +45,18 @@ A coaxial exchanger is two tubes: `Coaxial(center=Tube(...), outer=Tube(...), in
 | `DoubleUTube.inlets`, `.flow` | `"adjacent"` / `"diagonal"`; `"parallel"` / `"series"` |
 | `Coaxial.inlet` | `"center"` or `"annulus"`: which channel the fluid goes down |
 
-## Converters
+## Converting to other packages
 
-`bhtypes.convert.pygfunction` (`to_pygfunction`, `pipe_type`, `coaxial_radii`) and
-`bhtypes.convert.bhresist` (`to_bhresist`, `init_method`) return keyword arguments; they are a
-convenience over the types' derived geometry, tested against pygfunction 2.3 and bhresist 0.4.
-They refuse what the target cannot represent (bhresist has no series double U-tube). Each
-`to_*` is a `functools.singledispatch` function, so new types can register their own.
+bhtypes stores the geometry and derives what other packages ask for; turning that into a
+package's own arguments is left to the code that calls the package. Up to 0.4,
+`bhtypes.convert` did this for pygfunction and bhresist; it was removed in 0.5.0.
 
 ## Scope
 
 Out of scope: fluids (use [SecondaryCoolantProps](https://pypi.org/project/SecondaryCoolantProps/),
 which pygfunction and bhresist already take), the undisturbed ground temperature and bore fields
-(positions, buried depths, tilts) -- conditions of a site, not of a borehole -- and applications'
-input files.
+(positions, buried depths, tilts) -- conditions of a site, not of a borehole -- conversions to
+other packages' arguments, and applications' input files.
 
 ## Status
 

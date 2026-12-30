@@ -115,7 +115,7 @@ def test_one_tube_in_several_arrangements():
 
 
 def test_types_know_nothing_about_other_packages():
-    """Package-specific details live in bhtypes.convert, not on the types."""
+    """Package-specific details belong to the packages that convert the types, not to the types."""
     for cls in (Soil, Grout, Tube, SingleUTube, DoubleUTube, Coaxial):
         names = {n.lower() for n in dir(cls)}
         assert not any(target in n for n in names for target in ("pygfunction", "bhresist", "ghedesigner"))
