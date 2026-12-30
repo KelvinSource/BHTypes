@@ -4,9 +4,8 @@
 ``Coaxial``, the ``Borehole`` (length and diameter), and the ``BoreholeHeatExchanger`` that combines them, as frozen dataclasses with units in their field names.
 No dependencies.
 
-Conversions to the conventions of the computational packages pygfunction and bhresist live in
-:mod:`bhtypes.convert`, one module per package, kept apart from the types so other packages
-can supply their own.
+Converting to a computational package's conventions (pygfunction, bhresist, ...) belongs to
+the package or application that calls it, not here.
 
 Deliberately out of scope: fluids -- use SecondaryCoolantProps (``scp``), which
 pygfunction and bhresist already share -- and bore fields (positions, buried

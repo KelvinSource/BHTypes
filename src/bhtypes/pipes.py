@@ -6,8 +6,7 @@ U-tubes, with the gap between the legs), and :class:`Coaxial` (a center tube ins
 tube).
 
 Plain data: every dimension is stored once, under a name that says what it is and in what
-unit, with validation and derived geometry. Conversions to other packages' conventions are
-in :mod:`bhtypes.convert`.
+unit, with validation and derived geometry.
 """
 
 from __future__ import annotations

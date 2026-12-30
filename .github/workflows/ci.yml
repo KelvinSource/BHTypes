@@ -21,7 +21,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install (dev group, including pygfunction and bhresist for the converter checks)
+      - name: Install (dev group)
         run: uv sync --locked
       - name: Tests
         run: uv run pytest -v
