@@ -2,7 +2,8 @@
 
 Plain data types for what is inside a borehole heat exchanger -- `Soil`, `Grout`, a pipe
 (`Tube`), its arrangements `SingleUTube`, `DoubleUTube` and `Coaxial`, the `Borehole`, and the
-`BoreholeHeatExchanger` that combines them. No dependencies; SI units throughout.
+`BoreholeHeatExchanger` that combines them. No dependencies; SI units throughout, with
+conversions from US customary units.
 
 ```bash
 pip install bhtypes   # Python 3.11 or newer
@@ -33,6 +34,22 @@ pipe.leg_positions()  # leg centers, inlets first
 ```
 
 A coaxial exchanger is two tubes: `Coaxial(center=Tube(...), outer=Tube(...), inlet="center")`.
+
+## US customary units
+
+The types store SI only. `bhtypes.units` converts values on the way in, and back for display:
+
+```python
+from bhtypes import Borehole, Grout
+from bhtypes.units import btu_per_ft3_f, btu_per_h_ft_f, feet, inches, to_feet
+
+borehole = Borehole(length_m=feet(500), diameter_m=inches(6))
+grout = Grout(
+    thermal_conductivity_w_per_m_k=btu_per_h_ft_f(1.0),
+    volumetric_heat_capacity_j_per_m3_k=btu_per_ft3_f(50.0),
+)
+to_feet(borehole.length_m)  # 500 ft, within floating-point rounding
+```
 
 ## Conventions
 
