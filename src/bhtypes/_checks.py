@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 from math import isfinite
+from numbers import Real  # also covers numpy's scalar types, without importing numpy
 
 
 def positive(name: str, value: float) -> None:
-    if not (isinstance(value, int | float) and not isinstance(value, bool) and isfinite(value) and value > 0):
+    if not (isinstance(value, Real) and not isinstance(value, bool) and isfinite(value) and value > 0):
         raise ValueError(f"{name} must be a finite positive number, got {value!r}")
 
 
 def non_negative(name: str, value: float) -> None:
-    if not (isinstance(value, int | float) and not isinstance(value, bool) and isfinite(value) and value >= 0):
+    if not (isinstance(value, Real) and not isinstance(value, bool) and isfinite(value) and value >= 0):
         raise ValueError(f"{name} must be a finite non-negative number, got {value!r}")
 
 

@@ -2,7 +2,7 @@
 
 ``Soil``, ``Grout``, a pipe (``Tube``) and its arrangements ``SingleUTube``, ``DoubleUTube`` and
 ``Coaxial``, the ``Borehole`` (length and diameter), and the ``BoreholeHeatExchanger`` that combines them, as frozen dataclasses with units in their field names.
-No dependencies.
+No dependencies.  Values are in SI; :mod:`bhtypes.units` converts from and to US customary units.
 
 Converting to a computational package's conventions (pygfunction, bhresist, ...) belongs to
 the package or application that calls it, not here.

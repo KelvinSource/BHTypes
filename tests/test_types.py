@@ -1,7 +1,8 @@
 """The data types: validation and derived geometry."""
 
 import dataclasses
-from math import hypot, isclose
+from fractions import Fraction
+from math import dist, hypot, isclose
 
 import pytest
 
@@ -38,6 +39,17 @@ def test_frozen():
 def test_tube_validation(field, value, message):
     with pytest.raises(ValueError, match=message):
         dataclasses.replace(TUBE, **{field: value})
+
+
+def test_any_real_number_is_accepted():
+    """numpy's scalars are registered as numbers.Real; Fraction stands in for them, without the dependency."""
+    assert Soil(Fraction(5, 2), 2.5e6).thermal_conductivity_w_per_m_k == 2.5
+
+
+@pytest.mark.parametrize("value", [True, "2.5", None, 2.5 + 0j, [2.5], float("inf")])
+def test_other_values_are_rejected(value):
+    with pytest.raises(ValueError, match="finite positive"):
+        Soil(value, 2.5e6)
 
 
 def test_derived_tube_geometry():
@@ -103,6 +115,20 @@ def test_double_u_inlets_lead_the_leg_list(inlets, angle):
     assert all(isclose(hypot(*xy), pipe.leg_offset_m, rel_tol=1e-12) for xy in legs)
     assert isclose(_angle_deg(legs[0], legs[1]), angle, abs_tol=1e-9)  # the two inlets
     assert isclose(_angle_deg(legs[2], legs[3]), angle, abs_tol=1e-9)  # the two outlets
+
+
+@pytest.mark.parametrize(("inlets", "angle"), [("adjacent", 180.0), ("diagonal", 90.0)])
+def test_double_u_tubes_join_legs_0_2_and_1_3(inlets, angle):
+    """Opposite legs are shank_spacing_m apart; they are one U-tube's two legs only with adjacent inlets."""
+    pipe = DoubleUTube(TUBE, SHANK, inlets=inlets)
+    legs = pipe.leg_positions()
+    for down, up in ((0, 2), (1, 3)):
+        assert isclose(_angle_deg(legs[down], legs[up]), angle, abs_tol=1e-5)
+        gap = dist(legs[down], legs[up]) - TUBE.outer_diameter_m
+        if inlets == "adjacent":
+            assert isclose(gap, SHANK, rel_tol=1e-12)
+        else:
+            assert gap < SHANK
 
 
 def test_coaxial_annulus():

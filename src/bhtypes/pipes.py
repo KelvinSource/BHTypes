@@ -2,7 +2,7 @@
 
 A :class:`Tube` is one pipe: its diameters and wall material.  The arrangements place tubes
 in the borehole: :class:`SingleUTube` and :class:`DoubleUTube` (a tube bent into one or two
-U-tubes, with the gap between the legs), and :class:`Coaxial` (a center tube inside an outer
+U-tubes, with the gap between opposite legs), and :class:`Coaxial` (a center tube inside an outer
 tube).
 
 Plain data: every dimension is stored once, under a name that says what it is and in what
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import cos, pi, sin, sqrt
+from typing import Literal
 
 from bhtypes._checks import choice, non_negative, positive, wall
 
@@ -70,7 +71,7 @@ class Tube:
         return (2.0 * r_out) / (r_out - r_in)  # the 0.1-0.2 arithmetic, so converted values do not change
 
 
-def _check_tube(name: str, tube) -> None:
+def _check_tube(name: str, tube: object) -> None:
     if not isinstance(tube, Tube):
         raise TypeError(f"{name} must be a bhtypes Tube, got {type(tube).__name__}")
 
@@ -91,10 +92,17 @@ def _ring(radius: float, n_tubes: int) -> list[tuple[float, float]]:
 
 @dataclass(frozen=True, slots=True)
 class _UTube:
-    """A tube bent into U-tubes; fields and derived geometry shared by single and double U-tubes."""
+    """A tube bent into U-tubes; fields and derived geometry shared by single and double U-tubes.
+
+    Attributes
+    ----------
+    tube : Tube
+    shank_spacing_m : float
+        Gap between the outer walls of two opposite legs, across the borehole axis.
+    """
 
     tube: Tube
-    shank_spacing_m: float  # gap between the outer walls of the two legs of a U-tube: o<-- s -->o
+    shank_spacing_m: float  # wall to wall, between opposite legs: o<-- s -->o
 
     def __post_init__(self) -> None:
         _check_tube("tube", self.tube)
@@ -108,7 +116,7 @@ class _UTube:
 
 @dataclass(frozen=True, slots=True)
 class SingleUTube(_UTube):
-    """One U-tube: two legs either side of the borehole axis."""
+    """One U-tube: two legs either side of the borehole axis, ``shank_spacing_m`` apart wall to wall."""
 
     def leg_positions(self) -> list[tuple[float, float]]:
         """``[(x, y) inlet, (x, y) outlet]`` [m], relative to the borehole axis."""
@@ -119,16 +127,21 @@ class SingleUTube(_UTube):
 class DoubleUTube(_UTube):
     """Two U-tubes at the same distance from the borehole axis, 90 degrees apart.
 
+    The four legs sit 90 degrees apart, and ``shank_spacing_m`` is the gap between *opposite*
+    legs. Those are the two legs of one U-tube when ``inlets='adjacent'``, but not when
+    ``inlets='diagonal'``: each U-tube then joins neighbouring legs, which are closer together.
+
     Attributes
     ----------
     inlets : {'adjacent', 'diagonal'}
-        Whether the two downward (inlet) legs sit next to each other or opposite.
+        Whether the two downward (inlet) legs sit next to each other or opposite. It describes
+        the inlets, not the two legs of one U-tube, which are the other way round.
     flow : {'parallel', 'series'}
         Whether the U-tubes share the flow or carry it one after the other.
     """
 
-    inlets: str = "adjacent"
-    flow: str = "parallel"
+    inlets: Literal["adjacent", "diagonal"] = "adjacent"
+    flow: Literal["parallel", "series"] = "parallel"
 
     def __post_init__(self) -> None:
         _UTube.__post_init__(self)
@@ -142,7 +155,11 @@ class DoubleUTube(_UTube):
             )
 
     def leg_positions(self) -> list[tuple[float, float]]:
-        """``[inlet, inlet, outlet, outlet]`` (x, y) [m], relative to the borehole axis."""
+        """``[inlet, inlet, outlet, outlet]`` (x, y) [m], relative to the borehole axis.
+
+        Legs 0 and 2 are one U-tube, legs 1 and 3 the other. In series the fluid takes them in
+        the order 0, 2, 1, 3.
+        """
         first_in, first_out, second_in, second_out = _ring(self.leg_offset_m, 2)
         if self.inlets == "adjacent":
             # the second leg of each U-tube in GHEDesigner's ring sits 90 degrees from the first
@@ -164,7 +181,7 @@ class Coaxial:
 
     center: Tube
     outer: Tube
-    inlet: str = "center"
+    inlet: Literal["center", "annulus"] = "center"
 
     def __post_init__(self) -> None:
         _check_tube("center", self.center)
