@@ -39,11 +39,36 @@ A coaxial exchanger is two tubes: `Coaxial(center=Tube(...), outer=Tube(...), in
 | Field or property | Meaning |
 |---|---|
 | `Tube.dimension_ratio` | outer diameter / wall thickness (DR, SDR) |
-| `shank_spacing_m` | gap between the outer walls of a U-tube's two legs |
+| `shank_spacing_m` | gap between the outer walls of two opposite legs, across the borehole axis |
 | `leg_offset_m` | borehole axis to each leg's center (bhresist's `shank_space`) |
-| `leg_positions()` | leg centers, inlets first (pygfunction's `pos`); GHEDesigner's arithmetic, bit for bit |
+| `leg_positions()` | leg centers, inlets first (pygfunction's `pos`); legs 0 and 2 are one U-tube, 1 and 3 the other; GHEDesigner's arithmetic, bit for bit |
 | `DoubleUTube.inlets`, `.flow` | `"adjacent"` / `"diagonal"`; `"parallel"` / `"series"` |
 | `Coaxial.inlet` | `"center"` or `"annulus"`: which channel the fluid goes down |
+
+### Leg spacing in other packages
+
+The same spacing goes by several definitions. To get `shank_spacing_m` from another package's value:
+
+| Package | Its spacing | Measured | `shank_spacing_m` |
+|---|---|---|---|
+| GHEDesigner | `shank_spacing` | wall to wall | the same value |
+| BHResist | `shank_space` | borehole axis to leg center | 2 x value - tube outer diameter |
+| GHEtool | `D_s` | borehole axis to leg center | 2 x value - tube outer diameter |
+| IBPSA Modelica library | `xC` | borehole axis to leg center | 2 x value - tube outer diameter |
+| EnergyPlus | U-Tube Distance | center to center | value - tube outer diameter |
+
+### Double U-tubes
+
+`shank_spacing_m` is always the gap between *opposite* legs. `inlets` says where the two inlet
+legs sit, which also decides which legs each U-tube joins:
+
+| `inlets` | The two inlet legs | The two legs of one U-tube |
+|---|---|---|
+| `"adjacent"` | neighbours, 90 degrees apart | opposite, `shank_spacing_m` apart |
+| `"diagonal"` | opposite | neighbours, closer than `shank_spacing_m` |
+
+BHResist and GHEtool use the two names the same way. Some tools name the layout after the legs
+of a U-tube instead, which swaps them.
 
 ## Converting to other packages
 
